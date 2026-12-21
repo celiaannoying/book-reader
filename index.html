@@ -208,6 +208,8 @@ html:has(#app:not([hidden])),body:has(#app:not([hidden])){overflow:hidden;oversc
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;padding:0 10px 10px;pointer-events:none}
 #sheet .box{pointer-events:auto;width:100%;max-width:640px;max-height:62vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 -6px 40px rgb(0 0 0/.18);padding:16px 18px 18px}
 .hd{display:flex;align-items:flex-start;gap:8px}
+.slang .mean{color:#8a4b14}
+.gq{color:var(--lake);font-size:14px}
 .jumpb{display:block;width:100%;margin-top:10px;font-family:"Special Elite","Huiwen Mincho",monospace}
 .jumpb[hidden]{display:none}
 .hd .w{flex:1;min-width:0;overflow-wrap:break-word}
@@ -574,10 +576,29 @@ const gtx0=async(q,bd)=>{const tl=prefs.v==='s'?'zh-CN':'zh-TW',e=encodeURICompo
   try{const r=await fetch('https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl='+tl+'&q='+e,{signal:tmo(6000)});if(r.ok){const j=await r.json();let t=Array.isArray(j)?j[0]:(j&&j.sentences?j.sentences.map(s=>s.trans||'').join(''):null);if(Array.isArray(t))t=t[0];if(typeof t==='string'&&t)return [[[t,q]]]}}catch{}
   const r=await fetch('https://api.mymemory.translated.net/get?langpair=en|'+tl+'&q='+e,{signal:tmo(8000)});if(!r.ok)throw{};const j=await r.json();const t=j&&j.responseData&&j.responseData.translatedText;if(!t||j.responseStatus>=400)throw{};return [[[t,q]]]};
 const POS={noun:'名詞',verb:'動詞',adjective:'形容詞',adverb:'副詞',pronoun:'代詞',preposition:'介詞',conjunction:'連詞',interjection:'感嘆詞',abbreviation:'縮寫',phrase:'短語'};
+const SLANG={"delulu": "妄想、活在自己的幻想裡（delusional 的簡稱）", "rizz": "撩人的魅力、把妹/把男生的功力", "rizzler": "很會撩的人", "slay": "表現超讚、帥爆了", "slayed": "表現超讚、帥爆了", "ate": "（俚語）做得超好、殺翻全場", "cap": "說謊、唬爛", "bet": "好啊、沒問題、一言為定", "lowkey": "有點、偷偷地、低調地", "highkey": "非常、很明顯地", "sus": "可疑的（suspicious）", "salty": "不爽、酸溜溜的", "extra": "太誇張、很浮誇", "vibe": "氛圍、感覺", "vibes": "氛圍、感覺", "vibing": "在享受當下、很放鬆", "ghost": "突然搞消失、不回訊息", "ghosted": "被搞消失、被已讀不回", "ghosting": "突然搞消失、不回訊息", "simp": "對喜歡的人過度討好的人", "stan": "狂粉、超級支持", "tea": "（俚語）八卦", "periodt": "就這樣、沒得反駁", "fam": "自己人、朋友們", "bestie": "最好的朋友、好閨蜜", "goat": "（GOAT）史上最強", "bussin": "超好吃、超讚", "mid": "普普通通、很一般", "slaps": "超好聽、超讚", "lit": "超嗨、超讚", "flex": "炫耀", "drip": "穿搭很潮、很有型", "fire": "（俚語）超讚、超猛", "savage": "狠、不留情面（但很帥）", "shook": "嚇到、超震驚", "snatched": "看起來超讚（身材或造型）", "basic": "很普通、很跟風", "cringe": "尷尬、讓人起雞皮疙瘩", "cringey": "很尷尬、讓人起雞皮疙瘩", "boujee": "講究奢華、很貴氣", "bougie": "講究奢華、很貴氣", "ick": "突然覺得倒胃口、瞬間沒感覺", "situationship": "曖昧不明、沒有名分的關係", "fomo": "害怕錯過（fear of missing out）", "yolo": "人生只有一次（you only live once）", "ngl": "說真的（not gonna lie）", "tbh": "老實說（to be honest）", "iykyk": "懂的人就懂（if you know you know）", "based": "有主見、敢講真話", "aura": "氣場", "cooked": "完蛋了、沒救了", "npc": "像路人一樣沒主見的人", "gaslight": "情緒操控、讓對方懷疑自己", "gaslighting": "情緒操控、讓對方懷疑自己", "otp": "最喜歡的一對（CP）", "ship": "（俚語）湊對、希望兩人在一起", "shipping": "湊對、希望兩人在一起", "glow-up": "大變身、變得更好看", "pick-me": "刻意討好男生、說自己跟其他女生不一樣的人", "girlboss": "女強人", "sksksk": "（興奮時亂打的字）", "oop": "哎呀（尷尬或驚訝）", "yeet": "用力丟；（興奮時的叫聲）", "finna": "準備要（fixing to）", "deadass": "認真的、不騙你", "bruh": "老兄、傻眼", "bro": "兄弟、老兄", "hella": "非常、超級", "legit": "真的、貨真價實", "stoked": "超興奮", "clout": "網路聲量、影響力", "receipts": "（俚語）證據、截圖", "shade": "（俚語）暗酸、冷嘲熱諷", "thirsty": "（俚語）很飢渴、很想引人注意", "woke": "（俚語）對社會議題很有意識", "zaddy": "有魅力的成熟男人", "awol": "擅離職守、突然失蹤（absent without leave）"};
+const SLANGP={"no cap": "不騙你、說真的", "spill the tea": "爆料、說八卦", "main character": "主角感、把自己當主角", "rent free": "一直在腦中揮之不去", "rent-free": "一直在腦中揮之不去", "touch grass": "去外面走走，別太沉迷網路", "hits different": "感覺特別不一樣、特別有感", "it's giving": "給人……的感覺", "understood the assignment": "完全做對、超到位", "caught in 4k": "被抓個正著", "let him cook": "讓他發揮", "red flag": "危險訊號、警訊", "green flag": "加分的優點", "glow up": "大變身、變得更好看", "straight-up": "根本就是、完全是", "low key": "有點、偷偷地", "high key": "非常、很明顯地"};
+/* new slang that dictionaries don't know: built-in list first, then Urban Dictionary (definition translated to Chinese) */
+const udMemo=new Map();
+function urban(w){const k=w.toLowerCase();if(!udMemo.has(k))udMemo.set(k,fetch('https://api.urbandictionary.com/v0/define?term='+encodeURIComponent(k),{signal:tmo(6000)}).then(r=>r.ok?r.json():{list:[]}).then(j=>{const l=(j.list||[]).filter(d=>d.word&&d.word.toLowerCase()===k).sort((a,b)=>(b.thumbs_up-b.thumbs_down)-(a.thumbs_up-a.thumbs_down));if(!l.length)return null;return l[0].definition.replace(/[\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,260)}).catch(()=>null));return udMemo.get(k)}
+function slangFor(w,s){const k=w.toLowerCase();const low=(s||'').toLowerCase();for(const p in SLANGP)if(p.split(/[\s-]/).includes(k)&&low.includes(p))return {p,m:SLANGP[p]};if(SLANG[k])return {p:w,m:SLANG[k]};return null}
+async function slangSec(w,s,m,my){
+  const box=$('wm');if(!box||last!==my)return;
+  const local=slangFor(w,s);const same=!m||m.trim().toLowerCase()===w.toLowerCase();
+  const gq='https://www.google.com/search?q='+encodeURIComponent(w+' 意思 俚語');
+  const link='<a class="gq" href="'+gq+'" target="_blank" rel="noopener">在 Google 搜尋「'+esc(w)+'」</a>';
+  if(local){if(same)box.innerHTML='';box.insertAdjacentHTML('afterbegin','<div class="sec slang"><div class="lab">網路用語 / 俚語'+(local.p.toLowerCase()!==w.toLowerCase()?'：'+esc(local.p):'')+'</div><div class="mean">'+esc(local.m)+'</div></div>');if(same)last.m=local.m;return}
+  if(!same)return;
+  box.innerHTML='';box.insertAdjacentHTML('beforeend','<div class="sec slang" id="ud"><div class="lab">網路用語 / 俚語</div><div class="load">查詢中</div></div>');
+  const d=await urban(w);if(last!==my)return;const el=$('ud');if(!el)return;
+  if(!d){el.innerHTML='<div class="lab">找不到翻譯</div><div class="tip">這可能是很新的字或人名。'+link+'</div>';return}
+  let zh='';try{const t=await gtx(d);zh=(t[0]||[]).map(x=>x[0]).join('')}catch{}
+  if(last!==my)return;if(zh){last.m=zh.slice(0,40)}
+  el.innerHTML='<div class="lab">網路用語 / 俚語（Urban Dictionary）</div><div>'+esc(zh||d)+'</div>'+(zh?'<div class="en" style="font-size:14px;margin-top:4px">'+esc(d)+'</div>':'')+'<div style="margin-top:6px">'+link+'</div>'}
 async function gWord(w,s){const my=last;
 gtx(w,1).then(a=>{if(last!==my)return;const bd=a[1]||[];const first=bd[0];$('ph').textContent=first?' · '+(POS[first[0]]||first[0]):'';const m=(a[0]||[]).map(x=>x[0]).join('');last.m=m;
 $('wm').innerHTML='<div class="lab">意思</div><div class="mean">'+esc(m)+'</div>'+bd.map(p=>'<div class="sec"><div class="lab">'+esc(POS[p[0]]||p[0])+'</div><div>'+esc(p[1].slice(0,6).join('；'))+'</div></div>').join('');
-const fav=$('fav');const has=vocab().some(x=>x.w.toLowerCase()===w.toLowerCase());fav.disabled=false;fav.textContent=has?'已收藏':'收藏'}).catch(()=>{if(last===my)$('wm').innerHTML='<div class="tip">翻譯失敗，請檢查網路後再試。</div>'});
+slangSec(w,s,m,my);const fav=$('fav');const has=vocab().some(x=>x.w.toLowerCase()===w.toLowerCase());fav.disabled=false;fav.textContent=has?'已收藏':'收藏'}).catch(()=>{if(last!==my)return;$('wm').innerHTML='<div class="tip">翻譯失敗，請檢查網路後再試。</div>';slangSec(w,s,'',my)});
 gtx(s).then(b=>{if(last===my)$('sz').textContent=(b[0]||[]).map(x=>x[0]).join('')}).catch(()=>{if(last===my)$('sz').textContent='翻譯失敗'})}
 const noSample='翻譯功能需要在 claude.ai 裡開啟這個頁面才能使用。';
 
