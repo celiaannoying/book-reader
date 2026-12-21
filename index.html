@@ -239,6 +239,9 @@ html:has(#app:not([hidden])),body:has(#app:not([hidden])){overflow:hidden;oversc
 .vi button{min-height:36px;font-size:13px}
 .vi{cursor:pointer}
 .dr button{font-family:"Special Elite","Huiwen Mincho",monospace}
+.dr h3 button{font-size:16.5px;font-weight:400;height:44px;padding:0}
+#bCopy{width:118px}
+.dr h3 [data-close]{width:74px}
 #note{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px}
 </style>
 </head>
@@ -370,7 +373,10 @@ async function openPdf(buf){
   try{const ol=await pdf.getOutline();for(const o of ol||[]){let d=o.dest;if(typeof d==='string')d=await pdf.getDestination(d);if(d&&d[0]){const i=await pdf.getPageIndex(d[0]);starts.push({i,name:(o.title||'').trim()})}}}catch(e){}
   starts=starts.filter((s,k,a)=>k===0||s.i>a[k-1].i);
   /* read every page once */
-  const pp=[];let chars=0;for(let i=0;i<n;i++){const ps=await pageParas(await pdf.getPage(i+1));ps.forEach(t=>chars+=t.length);pp.push(ps)}
+  const pp=[];let chars=0;for(let i=0;i<n;i++){const ps=await pageParas(await pdf.getPage(i+1));ps.forEach(t=>chars+=t.length);
+    /* a paragraph that runs over the page break: glue it back together */
+    const prevPg=[...pp].reverse().find(x=>x.length);if(prevPg&&ps.length&&/^[a-z]/.test(ps[0])&&!/[.?!"”’:]$/.test(prevPg[prevPg.length-1])){const lastP=prevPg[prevPg.length-1];prevPg[prevPg.length-1]=(/[A-Za-z]-$/.test(lastP)?lastP.slice(0,-1):lastP+' ')+ps.shift()}
+    pp.push(ps)}
   if(chars<50)throw new Error('scanned');
   const HEAD=/^(chapter|prologue|epilogue|part|book)\b[\w\s.:'’-]{0,40}$/i;
   const zip=new JSZip();const chapters=[];
@@ -545,7 +551,8 @@ const wa=new Map();
 function wordAudio(w){const k=w.toLowerCase();if(wa.has(k))return;wa.set(k,null);
   fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(k),{signal:tmo(5000)}).then(r=>r.ok?r.json():[]).then(j=>{const a=[];for(const e of j||[])for(const p of e.phonetics||[])if(p.audio)a.push(p.audio);const u=a.find(x=>/-us\.mp3$/.test(x))||a.find(x=>/-uk\.mp3$/.test(x))||a[0];if(u)wa.set(k,u)}).catch(()=>{})}
 let voice=null;
-function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang));const score=v=>(/premium/i.test(v.name)?60:0)+(/enhanced|neural|natural|online/i.test(v.name)?50:0)+(/Google US English/i.test(v.name)?45:0)+(/Samantha|Ava|Allison|Susan|Zoe|Evan|Nathan|Aria|Jenny|Guy/i.test(v.name)?30:0)+(/en[-_]US/i.test(v.lang)?10:0)-(/compact|Fred|Albert|Zarvox|Trinoids|Whisper|Bad News|Bells|Boing|Bubbles|Cellos|Jester|Organ|Superstar|Wobble|Junior|Ralph|Kathy|eSpeak/i.test(v.name)?100:0);vs.sort((a,b)=>score(b)-score(a));voice=vs[0]||null}
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function pickVoice(){if(IOS){voice=null;return}const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang));const score=v=>(/premium/i.test(v.name)?60:0)+(/enhanced|neural|natural|online/i.test(v.name)?50:0)+(/Google US English/i.test(v.name)?45:0)+(/Samantha|Ava|Allison|Susan|Zoe|Evan|Nathan|Aria|Jenny|Guy/i.test(v.name)?30:0)+(/en[-_]US/i.test(v.lang)?10:0)-(/compact|Fred|Albert|Zarvox|Trinoids|Whisper|Bad News|Bells|Boing|Bubbles|Cellos|Jester|Organ|Superstar|Wobble|Junior|Ralph|Kathy|eSpeak/i.test(v.name)?100:0);vs.sort((a,b)=>score(b)-score(a));voice=vs[0]||null}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch{}
 const player=new Audio();player.preload='auto';
 function sysSay(t){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';u.rate=.95;speechSynthesis.speak(u)}catch{note('這個瀏覽器不能發音')}}
@@ -557,7 +564,7 @@ function speak(t,isWord){player.pause();
   const src=rec||(!ttsBad&&t.length<=200?'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=en-US&ttsspeed='+(isWord?'0.8':'1')+'&q='+encodeURIComponent(t):null);
   if(!src){sysSay(t);return}
   try{if(speechSynthesis.speaking)speechSynthesis.cancel()}catch{}
-  let started=false,done=false;const fail=()=>{if(started||done)return;done=true;if(!rec)markBad();sysSay(t)};
+  let started=false,done=false;const fail=()=>{if(started||done)return;done=true;if(!rec)markBad();sysSay(t);if(IOS)note('已改用手機內建語音，請再按一次')};
   player.onplaying=()=>{started=true};player.onerror=fail;player.src=src;
   const pr=player.play();if(pr&&pr.catch)pr.catch(fail);setTimeout(()=>{if(!started){player.pause();fail()}},3000)}
 const gmemo=new Map();const gtx=(q,bd)=>{const k=prefs.v+(bd?1:0)+q;if(!gmemo.has(k))gmemo.set(k,gtx0(q,bd).catch(e=>{gmemo.delete(k);throw e}));return gmemo.get(k)};/* Google first; if it is blocked (e.g. Safari with iCloud Private Relay gets rate-limited), try two other free services */
