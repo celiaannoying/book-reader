@@ -172,6 +172,7 @@ button.solid{background:var(--lake);border-color:var(--lake);color:#fff}
 #app:not([hidden]){position:fixed;inset:0}
 html:has(#app:not([hidden])),body:has(#app:not([hidden])){overflow:hidden;overscroll-behavior:none}
 .w{cursor:pointer}
+#text,#text *{-webkit-tap-highlight-color:transparent}
 #text img{max-height:calc(var(--ph,600px) - 3em);width:auto;break-inside:avoid}
 #text figure,#text h2,#text h3{break-inside:avoid}
 #text h2,#text h3{break-after:avoid}
@@ -501,7 +502,8 @@ const fav=$('fav');const has=vocab().some(x=>x.w.toLowerCase()===w.toLowerCase()
 gtx(s).then(b=>{if(last===my)$('sz').textContent=(b[0]||[]).map(x=>x[0]).join('')}).catch(()=>{if(last===my)$('sz').textContent='翻譯失敗'})}
 const noSample='翻譯功能需要在 claude.ai 裡開啟這個頁面才能使用。';
 
-function closeSheet(){$('sheet').hidden=true;ctrl?.abort();try{CSS.highlights?.delete('pick')}catch{}}
+let picked=null;
+function closeSheet(){picked=null;$('sheet').hidden=true;ctrl?.abort();try{CSS.highlights?.delete('pick')}catch{}}
 function openSheet(html){$('sbox').innerHTML=html;$('sheet').hidden=false;$('sbox').scrollTop=0}
 $('sbox').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -583,7 +585,10 @@ function wordAt(x,y,el){
 $('text').addEventListener('pointerdown',e=>{const h=wordAt(e.clientX,e.clientY,e.target);if(h){gtx(h.w,1).catch(()=>{});gtx(h.s).catch(()=>{})}},{passive:true});
 $('text').addEventListener('click',e=>{
   const sel=getSelection();if(sel&&!sel.isCollapsed&&sel.toString().trim())return;
+  const wEl=e.target.closest&&e.target.closest('.w');
+  if(wEl&&wEl===picked&&!$('sheet').hidden){closeSheet();return}
   const h=wordAt(e.clientX,e.clientY,e.target);if(!h){closeSheet();return}
+  picked=wEl||null;
   try{if(window.Highlight&&CSS.highlights)CSS.highlights.set('pick',new Highlight(h.r))}catch{}
   lookupWord(h.w,h.s);
 });
