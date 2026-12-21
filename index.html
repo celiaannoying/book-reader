@@ -472,6 +472,21 @@ $('bCopy').onclick=async()=>{const t=vocab().map(x=>x.w+'\t'+x.m+'\t'+x.s).join(
 const lang=()=>prefs.v==='s'?'Simplified Chinese (簡體中文)':'Traditional Chinese (繁體中文)';
 function remember(k,v){cache.set(k,v);while(cache.size>400)cache.delete(cache.keys().next().value);LS.set('cache',[...cache])}
 function errText(e){if(e?.code==='rate_limited')return '翻譯次數暫時用完了，請稍等一會兒再試。';if(e?.code==='not_granted')return '需要先允許這個頁面使用 Claude 才能翻譯。';return '翻譯失敗，請再點一次試試。'}
+/* pronunciation: a real human recording for single words (Free Dictionary), Google's voice for sentences, the best system voice as a last resort */
+const wa=new Map();
+function wordAudio(w){const k=w.toLowerCase();if(wa.has(k))return;wa.set(k,null);
+  fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(k),{signal:tmo(5000)}).then(r=>r.ok?r.json():[]).then(j=>{const a=[];for(const e of j||[])for(const p of e.phonetics||[])if(p.audio)a.push(p.audio);const u=a.find(x=>/-us\.mp3$/.test(x))||a.find(x=>/-uk\.mp3$/.test(x))||a[0];if(u)wa.set(k,u)}).catch(()=>{})}
+let voice=null;
+function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang));const score=v=>(/premium/i.test(v.name)?60:0)+(/enhanced|neural|natural|online/i.test(v.name)?50:0)+(/Google US English/i.test(v.name)?45:0)+(/Samantha|Ava|Allison|Susan|Zoe|Evan|Nathan|Aria|Jenny|Guy/i.test(v.name)?30:0)+(/en[-_]US/i.test(v.lang)?10:0)-(/compact|Fred|Albert|Zarvox|Trinoids|Whisper|Bad News|Bells|Boing|Bubbles|Cellos|Jester|Organ|Superstar|Wobble|Junior|Ralph|Kathy|eSpeak/i.test(v.name)?100:0);vs.sort((a,b)=>score(b)-score(a));voice=vs[0]||null}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch{}
+const player=new Audio();player.preload='auto';
+function sysSay(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';u.rate=.95;speechSynthesis.speak(u)}
+function speak(t,isWord){try{speechSynthesis.cancel()}catch{}player.pause();
+  const rec=isWord&&wa.get(t.toLowerCase());
+  const src=rec||(t.length<=200?'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=en-US&ttsspeed='+(isWord?'0.8':'1')+'&q='+encodeURIComponent(t):null);
+  if(!src){sysSay(t);return}
+  let done=false;const fb=()=>{if(done)return;done=true;sysSay(t)};
+  player.onerror=fb;player.src=src;const pr=player.play();if(pr&&pr.catch)pr.catch(fb)}
 const gmemo=new Map();const gtx=(q,bd)=>{const k=prefs.v+(bd?1:0)+q;if(!gmemo.has(k))gmemo.set(k,gtx0(q,bd).catch(e=>{gmemo.delete(k);throw e}));return gmemo.get(k)};/* Google first; if it is blocked (e.g. Safari with iCloud Private Relay gets rate-limited), try two other free services */
 const tmo=(ms)=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 const gtx0=async(q,bd)=>{const tl=prefs.v==='s'?'zh-CN':'zh-TW',e=encodeURIComponent(q);
@@ -491,8 +506,8 @@ function openSheet(html){$('sbox').innerHTML=html;$('sheet').hidden=false;$('sbo
 $('sbox').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a==='x')closeSheet();
-  if(b.dataset.a==='say'&&last){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last.w);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}catch{note('這個瀏覽器不能發音')}}
-  if(b.dataset.a==='saySent'&&last){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last.s);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}catch{}}
+  if(b.dataset.a==='say'&&last){try{speak(last.w,1)}catch{note('這個瀏覽器不能發音')}}
+  if(b.dataset.a==='saySent'&&last){try{speak(last.s,0)}catch{}}
   if(b.dataset.a==='fav'&&last?.m){const v=vocab();if(!v.some(x=>x.w.toLowerCase()===last.w.toLowerCase())){v.unshift({w:last.w,m:last.m,s:last.s});LS.set('vocab',v)}b.textContent='已收藏';b.disabled=true}
 });
 
@@ -505,7 +520,7 @@ function sentenceOf(text,off){
 }
 
 async function lookupWord(w,s){
-  last={w,s,m:''};
+  last={w,s,m:''};wordAudio(w);
   const head='<div class="hd"><div class="w"><b>'+esc(w)+'</b><i id="ph"></i></div><button data-a="say">發音</button><button data-a="fav" id="fav" disabled>收藏</button><button data-a="x" aria-label="關閉">✕</button></div>';
   const sent='<div class="sec"><div class="lab">整句 <button data-a="saySent" style="min-height:30px;padding:0 8px;font-size:12px;margin-left:6px">朗讀</button></div><div class="en">'+esc(s)+'</div><div class="zh" id="sz"><span class="load">翻譯中</span></div></div>';
   openSheet(head+'<div id="wm" class="sec"><div class="load">查詢中</div></div>'+sent);
