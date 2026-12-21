@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英文書閱讀器</title>
+<meta name="claude:search" content="A personal EPUB reader for English books. Open an EPUB file from your device and read chapter by chapter; tap any word to see its Chinese meaning in context plus a translation of the whole sentence, or select a passage to translate it. Includes a table of contents, a vocabulary list, font size and Simplified or Traditional Chinese options.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Noto+Sans+TC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbfaf6;--ink:#1d1c19;--mute:#6b675e;--line:#e4e0d6;--card:#fff;--lake:#0f5753;--lakebg:#0f5753;--red:#d1362b;--pick:#ffe08a;--fs:20px}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#151515);--ink:light-dark(#1d1c19,#e9e6df);--mute:light-dark(#6b675e,#9a958b);--line:light-dark(#e4e0d6,#2d2c29);--card:light-dark(#ffffff,#1f1f1d);--lake:light-dark(#0f5753,#5fb3ab);--lakebg:light-dark(#0f5753,#0d3b38);--red:light-dark(#d1362b,#ff6a5c);--pick:light-dark(#ffe08a,#6b5313);--fs:20px}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,label:focus-within{outline:2px solid var(--lake);outline-offset:2px}
+button.solid{background:var(--lake);border-color:var(--lake);color:#fff}
+[hidden]{display:none!important}
+
+/* landing */
+#land{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
+#land header{background:var(--lakebg);color:#fff;padding:56px 20px 64px}
+#land .in{max-width:1000px;margin:0 auto}
+#land h1{font:600 clamp(34px,6vw,52px)/1.05 Literata,serif;margin:0 0 14px}
+#land header p{margin:0;max-width:560px;opacity:.9;font-size:17px}
+#drop{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:28px}
+#drop label{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:12px;background:var(--red);color:#fff;font-weight:600;cursor:pointer}
+#drop input{position:absolute;opacity:0;width:1px;height:1px}
+#drop span{opacity:.8;font-size:14px}
+#demo{max-width:1000px;margin:0 auto;padding:40px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;align-items:start}
+.demo-text{font:var(--fs)/1.7 Literata,serif}
+.demo-text mark{background:var(--pick);color:inherit;border-radius:3px;padding:0 2px}
+.demo-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 10px 30px rgb(0 0 0/.08)}
+.demo-card b{font:600 26px Literata,serif}
+.tip{color:var(--mute);font-size:14px;margin-top:20px}
+#err{color:var(--red);margin-top:14px}
+
+/* top bar */
+#bar{position:sticky;top:0;z-index:5;background:var(--bg);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+#bar .in{max-width:1000px;margin:0 auto;padding:6px 12px;display:flex;gap:6px;align-items:center}
+#bar .t{flex:1;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+#bar button{border:0;padding:0 10px;font-size:15px}
+#prog{height:3px;background:var(--red);width:0}
+
+/* reading */
+#read{max-width:700px;margin:0 auto;padding:28px 22px 160px}
+#text{font:var(--fs)/1.75 Literata,Georgia,serif;-webkit-text-size-adjust:100%}
+#text p{margin:0 0 .9em}
+#text h2,#text h3,#text h4{font-weight:600;line-height:1.2;margin:1.4em 0 .8em;text-align:center}
+#text h2{font-size:1.5em}
+#text img{max-width:100%;height:auto;display:block;margin:1em auto}
+#text figure{margin:0}
+#text blockquote{margin:0 0 1em 1.2em}
+#text hr{border:0;border-top:1px solid var(--line);margin:2em 30%}
+#text ::selection{background:var(--pick)}
+::highlight(pick){background-color:var(--pick)}
+#nav{display:flex;gap:12px;justify-content:space-between;margin-top:48px}
+#nav button{flex:1}
+
+/* sheet */
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;padding:0 10px 10px;pointer-events:none}
+#sheet .box{pointer-events:auto;width:100%;max-width:640px;max-height:62vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 -6px 40px rgb(0 0 0/.18);padding:16px 18px 18px}
+.hd{display:flex;align-items:flex-start;gap:8px}
+.hd .w{flex:1}
+.w b{font:600 28px/1.1 Literata,serif;margin-right:8px}
+.w i{color:var(--mute);font-style:normal;font-size:15px}
+.hd button{padding:0 10px;font-size:14px;min-height:40px}
+.sec{margin-top:12px}
+.lab{font-size:13px;color:var(--mute);margin-bottom:2px}
+.mean{font-size:19px;font-weight:600;color:var(--lake)}
+.en{font:italic 16px/1.6 Literata,serif;color:var(--mute)}
+.zh{font-size:17px;line-height:1.7;white-space:pre-wrap}
+.load{color:var(--mute)}
+.load::after{content:"…";animation:d 1s steps(3) infinite}
+@keyframes d{0%{clip-path:inset(0 66% 0 0)}100%{clip-path:inset(0 0 0 0)}}
+@media(prefers-reduced-motion:reduce){.load::after{animation:none}}
+
+/* drawers */
+.dr{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.35);display:flex}
+.dr .pane{background:var(--bg);width:min(420px,92vw);height:100%;overflow:auto;padding:16px}
+.dr h3{margin:4px 0 12px;font:600 22px Literata,serif;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tocl{list-style:none;margin:0;padding:0}
+#tocl button{width:100%;text-align:left;border:0;border-radius:8px}
+#tocl button[aria-current]{background:var(--lake);color:#fff}
+.vi{border-bottom:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:4px 8px}
+.vi b{font:600 18px Literata,serif}
+.vi .s{grid-column:1/-1;font:italic 14px/1.5 Literata,serif;color:var(--mute)}
+.vi button{min-height:36px;font-size:13px}
+#note{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px}
+</style>
+</head>
+<body>
+
+<section id="land">
+  <header><div class="in">
+    <h1>英文書閱讀器</h1>
+    <p>開啟你的 EPUB 電子書。點一下單詞，就能看到它在這句話裡的意思和整句翻譯；圈選一段文字，就翻譯整段。</p>
+    <div id="drop">
+      <label>開啟 EPUB 檔案<input type="file" id="file" accept=".epub,application/epub+zip"></label>
+      <span>也可以把檔案拖到這個頁面上。書只儲存在你自己的瀏覽器裡，下次開啟會自動接著讀。</span>
+    </div>
+    <div id="err" hidden></div>
+  </div></header>
+  <div id="demo">
+    <div>
+      <div class="demo-text">Josh Regis didn’t take his status as top dog at Easton Prep <mark>lightly</mark>. Never had. Never would.</div>
+      <p class="tip">示例：點了 “lightly” 之後，下方會彈出這樣的卡片。</p>
+    </div>
+    <div class="demo-card">
+      <div><b>lightly</b><span style="color:var(--mute)">/ˈlaɪtli/ · 副詞</span></div>
+      <div class="sec"><div class="lab">在這句裡</div><div class="mean">輕率地，不當回事地</div></div>
+      <div class="sec"><div class="lab">整句翻譯</div><div class="zh">喬什·裡吉斯從不把自己在伊斯頓預科學校的老大地位當兒戲。</div></div>
+    </div>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <div id="bar"><div class="in">
+    <button id="bToc" aria-label="目錄">目錄</button>
+    <div class="t" id="bt"></div>
+    <button id="bMinus" aria-label="字型變小">A−</button>
+    <button id="bPlus" aria-label="字型變大">A+</button>
+    <button id="bVar" aria-label="切換簡繁">簡</button>
+    <button id="bVoc">生詞本</button>
+    <button id="bNew" aria-label="換一本書">換書</button>
+  </div><div id="prog"></div></div>
+  <main id="read">
+    <div id="text"></div>
+    <div id="nav"><button id="bPrev">上一章</button><button id="bNext" class="solid">下一章</button></div>
+  </main>
+</div>
+
+<div id="sheet" hidden><div class="box" id="sbox" role="dialog" aria-live="polite"></div></div>
+
+<div class="dr" id="dToc" hidden><div class="pane"><h3>目錄<button data-close>關閉</button></h3><ul id="tocl"></ul></div></div>
+<div class="dr" id="dVoc" hidden><div class="pane"><h3>生詞本<span><button id="bCopy">複製全部</button> <button data-close>關閉</button></span></h3><div id="vocl"></div></div></div>
+<div id="note" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let book=null,cur=0,sample=null,ctrl=null,last=null;
+let prefs=LS.get('prefs2',{fs:20,v:'t'});
+const cache=new Map(LS.get('cache',[]));
+const note=t=>{const n=$('note');n.textContent=t;n.hidden=false;clearTimeout(note.t);note.t=setTimeout(()=>n.hidden=true,2200)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function applyPrefs(){document.documentElement.style.setProperty('--fs',prefs.fs+'px');$('bVar').textContent=prefs.v==='s'?'簡':'繁';LS.set('prefs2',prefs)}
+applyPrefs();
+
+/* ---------- storage for the book file ---------- */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('reader',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function dbPut(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function dbGet(k){const d=await idb();return new Promise((res,rej)=>{const r=d.transaction('f').objectStore('f').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+
+/* ---------- EPUB parsing ---------- */
+const resolve=(base,rel)=>{const parts=(base.split('/').slice(0,-1).concat(decodeURIComponent(rel).split('/')));const out=[];for(const p of parts){if(p==='..')out.pop();else if(p&&p!=='.')out.push(p)}return out.join('/')};
+function parseXml(s,type){let d=new DOMParser().parseFromString(s,type||'application/xhtml+xml');if(d.getElementsByTagName('parsererror').length)d=new DOMParser().parseFromString(s,'text/html');return d}
+const byTag=(d,t)=>Array.from(d.getElementsByTagName('*')).filter(e=>e.localName===t);
+
+async function openBook(buf){
+  const zip=await JSZip.loadAsync(buf);
+  const cont=parseXml(await zip.file('META-INF/container.xml').async('string'),'application/xml');
+  const opfPath=byTag(cont,'rootfile')[0].getAttribute('full-path');
+  const opf=parseXml(await zip.file(opfPath).async('string'),'application/xml');
+  const items={};let navHref=null,ncxHref=null;
+  for(const it of byTag(opf,'item')){const h=resolve(opfPath,it.getAttribute('href'));items[it.getAttribute('id')]=h;if((it.getAttribute('properties')||'').includes('nav'))navHref=h;if(it.getAttribute('media-type')==='application/x-dtbncx+xml')ncxHref=h}
+  const title=(byTag(opf,'title')[0]?.textContent||'Book').trim();
+  const spine=byTag(opf,'itemref').map(r=>items[r.getAttribute('idref')]).filter(h=>h&&zip.file(h));
+  const names={};
+  try{
+    if(navHref){const nd=parseXml(await zip.file(navHref).async('string'));for(const a of byTag(nd,'a')){const h=resolve(navHref,(a.getAttribute('href')||'').split('#')[0]);if(h&&!names[h])names[h]=a.textContent.trim().replace(/\s+/g,' ')}}
+    else if(ncxHref){const nd=parseXml(await zip.file(ncxHref).async('string'),'application/xml');for(const p of byTag(nd,'navPoint')){const c=byTag(p,'content')[0],l=byTag(p,'text')[0];const h=resolve(ncxHref,(c?.getAttribute('src')||'').split('#')[0]);if(h&&!names[h])names[h]=l?.textContent.trim()}}
+  }catch(e){}
+  const chapters=spine.map((h,i)=>({h,name:names[h]||''}));
+  chapters.forEach((c,i)=>{if(!c.name)c.name=i===0?'封面':'（續）'});
+  return {zip,title,chapters,key:'book:'+title};
+}
+
+const MAP={p:'p',h1:'h2',h2:'h2',h3:'h3',h4:'h4',h5:'h4',h6:'h4',blockquote:'blockquote',li:'li',ul:'ul',ol:'ol',hr:'hr',br:'br',em:'em',i:'em',cite:'em',strong:'strong',b:'strong',sup:'sup',sub:'sub',small:'small',figure:'figure',figcaption:'figcaption',table:'table',tbody:'tbody',tr:'tr',td:'td',th:'th'};
+const SKIP=new Set(['script','style','head','title','meta','link','svg','math','iframe','object','embed','form','input','button','textarea','select','video','audio']);
+function build(src,dst,base,jobs){
+  for(const n of Array.from(src.childNodes)){
+    if(n.nodeType===3){dst.appendChild(document.createTextNode(n.data));continue}
+    if(n.nodeType!==1)continue;
+    const t=n.localName.toLowerCase();
+    if(SKIP.has(t))continue;
+    if(t==='img'||t==='image'){const s=n.getAttribute('src')||n.getAttribute('xlink:href')||n.getAttributeNS('http://www.w3.org/1999/xlink','href');if(s){const img=document.createElement('img');img.alt='';dst.appendChild(img);jobs.push(loadImg(img,resolve(base,s)))}continue}
+    if(MAP[t]){const e=document.createElement(MAP[t]);dst.appendChild(e);build(n,e,base,jobs)}
+    else build(n,dst,base,jobs);
+  }
+}
+const urls=[];
+async function loadImg(img,path){const f=book.zip.file(path);if(!f)return;const ext=path.split('.').pop().toLowerCase();const type={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',svg:''}[ext];if(type===undefined||type==='')return;const u=URL.createObjectURL(new Blob([await f.async('uint8array')],{type}));urls.push(u);img.src=u;await img.decode().catch(()=>{})}
+
+async function show(i,ratio){
+  cur=Math.max(0,Math.min(book.chapters.length-1,i));
+  closeSheet();
+  const c=book.chapters[cur];
+  const doc=parseXml(await book.zip.file(c.h).async('string'));
+  const body=doc.body||byTag(doc,'body')[0]||doc.documentElement;
+  urls.splice(0).forEach(u=>URL.revokeObjectURL(u));
+  const box=$('text');box.textContent='';
+  const jobs=[];build(body,box,c.h,jobs);
+  $('bt').textContent=book.title+' · '+c.name;
+  $('bPrev').disabled=cur===0;$('bNext').disabled=cur===book.chapters.length-1;
+  renderToc();
+  window.scrollTo(0,0);
+  if(ratio){await Promise.all(jobs);const m=document.documentElement.scrollHeight-innerHeight;window.scrollTo(0,ratio*m)}
+  save();
+}
+function save(){if(!book)return;const m=document.documentElement.scrollHeight-innerHeight;const r=m>0?scrollY/m:0;LS.set('pos:'+book.key,{i:cur,r});$('prog').style.width=(((cur+r)/book.chapters.length)*100).toFixed(2)+'%'}
+let st;addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(save,300)},{passive:true});
+
+async function load(buf,store){
+  $('err').hidden=true;
+  try{book=await openBook(buf)}catch(e){$('err').textContent='這個檔案打不開，請確認它是 EPUB 格式（不是 PDF 或 MOBI），並且沒有 DRM 加密。';$('err').hidden=false;return}
+  if(store)dbPut('last',buf).catch(()=>{});
+  $('land').hidden=true;$('app').hidden=false;
+  const p=LS.get('pos:'+book.key,null);
+  await show(p?p.i:firstText(),p?p.r:0);
+}
+function firstText(){const i=book.chapters.findIndex(c=>/^chapter|^ch\d|^\d|^one$/i.test(c.name)||/chapter0*1\b/i.test(c.h));return i>0?i:0}
+
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(f)load(await f.arrayBuffer(),true);e.target.value=''});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)load(await f.arrayBuffer(),true)});
+dbGet('last').then(b=>{if(b)load(b,false)}).catch(()=>{});
+
+/* ---------- controls ---------- */
+$('bPrev').onclick=()=>show(cur-1);$('bNext').onclick=()=>show(cur+1);
+$('bMinus').onclick=()=>{prefs.fs=Math.max(15,prefs.fs-1);applyPrefs()};
+$('bPlus').onclick=()=>{prefs.fs=Math.min(30,prefs.fs+1);applyPrefs()};
+$('bVar').onclick=()=>{prefs.v=prefs.v==='s'?'t':'s';applyPrefs();note(prefs.v==='s'?'翻譯將使用簡體中文':'翻譯將使用繁體中文')};
+$('bNew').onclick=()=>{$('land').hidden=false;$('app').hidden=true;closeSheet();scrollTo(0,0)};
+$('bToc').onclick=()=>{$('dToc').hidden=false;$('tocl').querySelector('[aria-current]')?.scrollIntoView({block:'center'})};
+$('bVoc').onclick=()=>{renderVoc();$('dVoc').hidden=false};
+for(const d of document.querySelectorAll('.dr'))d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.hidden=true});
+addEventListener('keydown',e=>{if(e.target.closest('input'))return;if(e.key==='Escape'){closeSheet();document.querySelectorAll('.dr').forEach(d=>d.hidden=true)}if(!book||$('app').hidden)return;if(e.key==='ArrowRight'&&e.altKey)show(cur+1);if(e.key==='ArrowLeft'&&e.altKey)show(cur-1)});
+function renderToc(){$('tocl').innerHTML=book.chapters.map((c,i)=>'<li><button data-i="'+i+'"'+(i===cur?' aria-current="true"':'')+'>'+esc(c.name)+'</button></li>').join('')}
+$('tocl').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('dToc').hidden=true;show(+b.dataset.i)}});
+
+/* ---------- vocabulary ---------- */
+const vocab=()=>LS.get('vocab',[]);
+function renderVoc(){const v=vocab();$('vocl').innerHTML=v.length?v.map((x,i)=>'<div class="vi"><div><b>'+esc(x.w)+'</b> '+esc(x.m)+'</div><button data-d="'+i+'">刪除</button><div class="s">'+esc(x.s)+'</div></div>').join(''):'<p class="tip">還沒有生詞。點單詞後，在卡片上按「收藏」就會加到這裡。</p>'}
+$('vocl').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const v=vocab();v.splice(+b.dataset.d,1);LS.set('vocab',v);renderVoc()});
+$('bCopy').onclick=async()=>{const t=vocab().map(x=>x.w+'\t'+x.m+'\t'+x.s).join('\n');try{await navigator.clipboard.writeText(t);note('已複製')}catch{note('複製失敗')}};
+
+/* ---------- translation ---------- */
+
+const lang=()=>prefs.v==='s'?'Simplified Chinese (簡體中文)':'Traditional Chinese (繁體中文)';
+function remember(k,v){cache.set(k,v);while(cache.size>400)cache.delete(cache.keys().next().value);LS.set('cache',[...cache])}
+function errText(e){if(e?.code==='rate_limited')return '翻譯次數暫時用完了，請稍等一會兒再試。';if(e?.code==='not_granted')return '需要先允許這個頁面使用 Claude 才能翻譯。';return '翻譯失敗，請再點一次試試。'}
+const gtx=async(q,bd)=>{const tl=prefs.v==='s'?'zh-CN':'zh-TW';const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl='+tl+'&dt=t'+(bd?'&dt=bd':'')+'&q='+encodeURIComponent(q));if(!r.ok)throw{};return r.json()};
+const POS={noun:'名詞',verb:'動詞',adjective:'形容詞',adverb:'副詞',pronoun:'代詞',preposition:'介詞',conjunction:'連詞',interjection:'感嘆詞',abbreviation:'縮寫',phrase:'短語'};
+async function gWord(w,s){try{const [a,b]=await Promise.all([gtx(w,1),gtx(s)]);const bd=a[1]||[];const first=bd[0];$('ph').textContent=first?' · '+(POS[first[0]]||first[0]):'';const m=(a[0]||[]).map(x=>x[0]).join('');last.m=m;
+$('wm').innerHTML='<div class="lab">意思</div><div class="mean">'+esc(m)+'</div>'+bd.map(p=>'<div class="sec"><div class="lab">'+esc(POS[p[0]]||p[0])+'</div><div>'+esc(p[1].slice(0,6).join('；'))+'</div></div>').join('');
+$('sz').textContent=(b[0]||[]).map(x=>x[0]).join('');const fav=$('fav');const has=vocab().some(x=>x.w.toLowerCase()===w.toLowerCase());fav.disabled=has;fav.textContent=has?'已收藏':'收藏'}catch(e){$('wm').innerHTML='<div class="tip">翻譯失敗，請檢查網路後再試。</div>';$('sz').textContent=''}}
+const noSample='翻譯功能需要在 claude.ai 裡開啟這個頁面才能使用。';
+
+function closeSheet(){$('sheet').hidden=true;ctrl?.abort();try{CSS.highlights?.delete('pick')}catch{}}
+function openSheet(html){$('sbox').innerHTML=html;$('sheet').hidden=false;$('sbox').scrollTop=0}
+$('sbox').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a==='x')closeSheet();
+  if(b.dataset.a==='say'&&last){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last.w);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}catch{note('這個瀏覽器不能發音')}}
+  if(b.dataset.a==='saySent'&&last){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last.s);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}catch{}}
+  if(b.dataset.a==='fav'&&last?.m){const v=vocab();if(!v.some(x=>x.w.toLowerCase()===last.w.toLowerCase())){v.unshift({w:last.w,m:last.m,s:last.s});LS.set('vocab',v)}b.textContent='已收藏';b.disabled=true}
+});
+
+function sentenceOf(text,off){
+  let segs;
+  if(window.Intl?.Segmenter)segs=[...new Intl.Segmenter('en',{granularity:'sentence'}).segment(text)].map(s=>({s:s.segment,i:s.index}));
+  else{segs=[];const re=/[^.!?…]+[.!?…]*["”’)]*\s*/g;let m;while((m=re.exec(text)))segs.push({s:m[0],i:m.index})}
+  const hit=segs.find(x=>off>=x.i&&off<x.i+x.s.length)||segs[segs.length-1];
+  return (hit?.s||text).trim();
+}
+
+async function lookupWord(w,s){
+  last={w,s,m:''};
+  const head='<div class="hd"><div class="w"><b>'+esc(w)+'</b><i id="ph"></i></div><button data-a="say">發音</button><button data-a="fav" id="fav" disabled>收藏</button><button data-a="x" aria-label="關閉">✕</button></div>';
+  const sent='<div class="sec"><div class="lab">整句 <button data-a="saySent" style="min-height:30px;padding:0 8px;font-size:12px;margin-left:6px">朗讀</button></div><div class="en">'+esc(s)+'</div><div class="zh" id="sz"><span class="load">翻譯中</span></div></div>';
+  openSheet(head+'<div id="wm" class="sec"><div class="load">查詢中</div></div>'+sent);
+  if(!sample){await gWord(w,s);return}
+  const key='w|'+prefs.v+'|'+w.toLowerCase()+'|'+s;
+  let r=cache.get(key);
+  if(!r){
+    ctrl?.abort();ctrl=new AbortController();const my=ctrl;
+    const prompt=`You help a Chinese-speaking reader understand an English novel (young-adult fiction, American English, may contain slang).
+The reader tapped the word: "${w}"
+It appears in this sentence: "${s}"
+Answer in ${lang()}. Return ONLY a JSON object, no code fences:
+{"ipa":"IPA pronunciation without slashes","pos":"part of speech in Chinese, e.g. 動詞/名詞/形容詞","meaning":"what the word means IN THIS SENTENCE, short Chinese gloss (2-12 characters)","others":["up to 3 other common meanings, short Chinese"],"phrase":"if the word is part of a phrasal verb, idiom or slang expression here, give 'expression：Chinese explanation', otherwise empty string","sentence":"a natural, fluent Chinese translation of the whole sentence"}`;
+    try{const res=await sample(prompt,{modelTier:'default',signal:my.signal});const t=res.text;r=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));remember(key,r)}
+    catch(e){if(my.signal.aborted)return;$('wm').innerHTML='<div class="tip">'+esc(errText(e))+'</div>';$('sz').textContent='';return}
+    if(my!==ctrl)return;
+  }
+  last.m=r.meaning||'';
+  $('ph').textContent=(r.ipa?' /'+r.ipa.replace(/^\/|\/$/g,'')+'/':'')+(r.pos?' · '+r.pos:'');
+  $('wm').innerHTML='<div class="lab">在這句裡的意思</div><div class="mean">'+esc(r.meaning)+'</div>'+
+    (r.phrase?'<div class="sec"><div class="lab">短語 / 習語</div><div>'+esc(r.phrase)+'</div></div>':'')+
+    (r.others?.length?'<div class="sec"><div class="lab">其他常見意思</div><div>'+esc(r.others.join('；'))+'</div></div>':'');
+  $('sz').textContent=r.sentence||'';
+  const fav=$('fav');const has=vocab().some(x=>x.w.toLowerCase()===w.toLowerCase());fav.disabled=has;fav.textContent=has?'已收藏':'收藏';
+}
+
+async function translateSel(t){
+  last=null;
+  openSheet('<div class="hd"><div class="w lab" style="padding-top:10px">選中的內容</div><button data-a="x" aria-label="關閉">✕</button></div><div class="en">'+esc(t.length>600?t.slice(0,600)+'…':t)+'</div><div class="sec"><div class="lab">翻譯</div><div class="zh" id="sz"><span class="load">翻譯中</span></div></div>');
+  if(!sample){try{const r=await gtx(t);$('sz').textContent=(r[0]||[]).map(x=>x[0]).join('')}catch{$('sz').textContent='翻譯失敗，請檢查網路後再試。'}return}
+  const key='s|'+prefs.v+'|'+t;
+  if(cache.has(key)){$('sz').textContent=cache.get(key);return}
+  ctrl?.abort();ctrl=new AbortController();const my=ctrl;
+  const prompt=`Translate this passage from an English young-adult novel into natural, fluent ${lang()} for a Chinese reader. Output the translation first. Then, only if the passage contains slang, idioms or culture-specific references, add up to 3 short notes, each on its own line starting with "• ", written in Chinese. No other text.
+
+Passage:
+"""${t}"""`;
+  try{const res=await sample(prompt,{modelTier:'default',signal:my.signal,onText:({text})=>{if(my===ctrl)$('sz').textContent=text}});if(my===ctrl){$('sz').textContent=res.text.trim();remember(key,res.text.trim())}}
+  catch(e){if(!my.signal.aborted)$('sz').textContent=errText(e)}
+}
+
+/* tap a word */
+function caretAt(x,y){if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);return p&&{n:p.offsetNode,o:p.offset}}if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);return r&&{n:r.startContainer,o:r.startOffset}}return null}
+const WC=/[A-Za-z\u00C0-\u024F'’\-]/;
+$('text').addEventListener('click',e=>{
+  const sel=getSelection();if(sel&&!sel.isCollapsed&&sel.toString().trim())return;
+  const c=caretAt(e.clientX,e.clientY);
+  if(!c||c.n.nodeType!==3){closeSheet();return}
+  const d=c.n.data;let s=c.o,en=c.o;
+  while(s>0&&WC.test(d[s-1]))s--;while(en<d.length&&WC.test(d[en]))en++;
+  while(s<en&&/['’\-]/.test(d[s]))s++;while(en>s&&/['’\-]/.test(d[en-1]))en--;
+  if(en<=s){closeSheet();return}
+  const r=document.createRange();r.setStart(c.n,s);r.setEnd(c.n,en);
+  const b=r.getBoundingClientRect();if(e.clientX<b.left-4||e.clientX>b.right+4||e.clientY<b.top-4||e.clientY>b.bottom+4){closeSheet();return}
+  let w=d.slice(s,en).replace(/’/g,"'");if(/'s$/i.test(w)&&w.length>3)w=w.slice(0,-2);
+  try{if(window.Highlight&&CSS.highlights)CSS.highlights.set('pick',new Highlight(r))}catch{}
+  const blk=c.n.parentElement.closest('p,li,blockquote,h2,h3,h4,td,figcaption')||$('text');
+  const pre=document.createRange();pre.setStart(blk,0);pre.setEnd(c.n,s);
+  lookupWord(w,sentenceOf(blk.textContent,pre.toString().length));
+});
+
+/* select a passage */
+let selT;
+document.addEventListener('selectionchange',()=>{
+  clearTimeout(selT);
+  selT=setTimeout(()=>{
+    const sel=getSelection();if(!sel||sel.isCollapsed)return;
+    const t=sel.toString().replace(/\s+/g,' ').trim();
+    if(!t||!$('text').contains(sel.anchorNode))return;
+    if(t.length>2000){note('選得太長了，請少選一些（2000 字元以內）');return}
+    try{CSS.highlights?.delete('pick')}catch{}
+    if(!/\s/.test(t)&&/^[A-Za-z'’\-]+$/.test(t)){const n=sel.anchorNode,blk=(n.nodeType===3?n.parentElement:n).closest('p,li,blockquote,h2,h3,h4,td,figcaption')||$('text');const r=sel.getRangeAt(0);const pre=document.createRange();pre.setStart(blk,0);pre.setEnd(r.startContainer,r.startOffset);lookupWord(t.replace(/’/g,"'"),sentenceOf(blk.textContent,pre.toString().length))}
+    else translateSel(t);
+  },700);
+});
+}
+</script>
+</body>
+</html>
