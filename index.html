@@ -242,7 +242,7 @@ html:has(#app:not([hidden])),body:has(#app:not([hidden])){overflow:hidden;oversc
 .dr h3 button{font-size:16.5px;font-weight:400;height:44px;padding:0}
 #bCopy{width:118px}
 .dr h3 [data-close]{width:74px}
-#note{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px}
+#note{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:40;white-space:nowrap;width:max-content;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -577,7 +577,7 @@ const POS={noun:'名詞',verb:'動詞',adjective:'形容詞',adverb:'副詞',pro
 async function gWord(w,s){const my=last;
 gtx(w,1).then(a=>{if(last!==my)return;const bd=a[1]||[];const first=bd[0];$('ph').textContent=first?' · '+(POS[first[0]]||first[0]):'';const m=(a[0]||[]).map(x=>x[0]).join('');last.m=m;
 $('wm').innerHTML='<div class="lab">意思</div><div class="mean">'+esc(m)+'</div>'+bd.map(p=>'<div class="sec"><div class="lab">'+esc(POS[p[0]]||p[0])+'</div><div>'+esc(p[1].slice(0,6).join('；'))+'</div></div>').join('');
-const fav=$('fav');const has=vocab().some(x=>x.w.toLowerCase()===w.toLowerCase());fav.disabled=has;fav.textContent=has?'已收藏':'收藏'}).catch(()=>{if(last===my)$('wm').innerHTML='<div class="tip">翻譯失敗，請檢查網路後再試。</div>'});
+const fav=$('fav');const has=vocab().some(x=>x.w.toLowerCase()===w.toLowerCase());fav.disabled=false;fav.textContent=has?'已收藏':'收藏'}).catch(()=>{if(last===my)$('wm').innerHTML='<div class="tip">翻譯失敗，請檢查網路後再試。</div>'});
 gtx(s).then(b=>{if(last===my)$('sz').textContent=(b[0]||[]).map(x=>x[0]).join('')}).catch(()=>{if(last===my)$('sz').textContent='翻譯失敗'})}
 const noSample='翻譯功能需要在 claude.ai 裡開啟這個頁面才能使用。';
 
@@ -591,7 +591,10 @@ $('sbox').addEventListener('click',e=>{
   if(b.dataset.a==='jump'&&jumpTo){const j=jumpTo;closeSheet();gotoWord(j)}
   if(b.dataset.a==='say'&&last){try{speak(last.w,1)}catch{note('這個瀏覽器不能發音')}}
   if(b.dataset.a==='saySent'&&last){try{speak(last.s,0)}catch{}}
-  if(b.dataset.a==='fav'&&last?.m){const v=vocab();if(!v.some(x=>x.w.toLowerCase()===last.w.toLowerCase())){v.unshift({w:last.w,m:last.m,s:last.s,k:book.key,i:cur,r:pages>1?page/(pages-1):0});LS.set('vocab',v)}b.textContent='已收藏';b.disabled=true}
+  if(b.dataset.a==='fav'&&last){const v=vocab();const k=v.findIndex(x=>x.w.toLowerCase()===last.w.toLowerCase());
+    if(k>=0){v.splice(k,1);LS.set('vocab',v);b.textContent='收藏';note('已取消收藏')}
+    else if(last.m){v.unshift({w:last.w,m:last.m,s:last.s,k:book.key,i:cur,r:pages>1?page/(pages-1):0});LS.set('vocab',v);b.textContent='已收藏'}
+    if(!$('dVoc').hidden)renderVoc()}
 });
 
 function sentenceOf(text,off){
@@ -627,7 +630,7 @@ Answer in ${lang()}. Return ONLY a JSON object, no code fences:
     (r.phrase?'<div class="sec"><div class="lab">短語 / 習語</div><div>'+esc(r.phrase)+'</div></div>':'')+
     (r.others?.length?'<div class="sec"><div class="lab">其他常見意思</div><div>'+esc(r.others.join('；'))+'</div></div>':'');
   $('sz').textContent=r.sentence||'';
-  const fav=$('fav');const has=vocab().some(x=>x.w.toLowerCase()===w.toLowerCase());fav.disabled=has;fav.textContent=has?'已收藏':'收藏';
+  const fav=$('fav');const has=vocab().some(x=>x.w.toLowerCase()===w.toLowerCase());fav.disabled=false;fav.textContent=has?'已收藏':'收藏';
 }
 
 async function translateSel(t){
