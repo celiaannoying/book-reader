@@ -208,7 +208,11 @@ html:has(#app:not([hidden])),body:has(#app:not([hidden])){overflow:hidden;oversc
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;padding:0 10px 10px;pointer-events:none}
 #sheet .box{pointer-events:auto;width:100%;max-width:640px;max-height:62vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 -6px 40px rgb(0 0 0/.18);padding:16px 18px 18px}
 .hd{display:flex;align-items:flex-start;gap:8px}
-.hd .w{flex:1}
+.jumpb{display:block;width:100%;margin-top:10px;font-family:"Special Elite","Huiwen Mincho",monospace}
+.jumpb[hidden]{display:none}
+.hd .w{flex:1;min-width:0;overflow-wrap:break-word}
+.hd button{flex:none}
+@media(max-width:480px){.hd{gap:6px}.hd button{padding:0 9px;font-size:13px}.w b{font-size:24px}}
 .w b{font:600 28px/1.1 Literata,serif;margin-right:8px}
 .w i{color:var(--mute);font-style:normal;font-size:15px}
 .hd button{padding:0 10px;font-size:14px;min-height:40px}
@@ -233,6 +237,8 @@ html:has(#app:not([hidden])),body:has(#app:not([hidden])){overflow:hidden;oversc
 .vi b{font:600 18px Literata,serif}
 .vi .s{grid-column:1/-1;font:italic 14px/1.5 Literata,serif;color:var(--mute)}
 .vi button{min-height:36px;font-size:13px}
+.vi{cursor:pointer}
+.dr button{font-family:"Special Elite","Huiwen Mincho",monospace}
 #note{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px}
 </style>
 </head>
@@ -249,8 +255,8 @@ html:has(#app:not([hidden])),body:has(#app:not([hidden])){overflow:hidden;oversc
     <div>書名</div><div class="v" id="bT">—</div><div>作者</div><div class="v" id="bA">—</div><div>讀到</div><div class="v" id="bC">—</div><div>進度</div><div class="v" id="bP">—</div><div>生詞</div><div class="v" id="bV">0 個</div>
   </div>
   <button class="bbtn pill" id="bGo" hidden style="left:698.90px;top:475.05px;width:172.7px;height:46.9px" aria-label="continue"><img alt="" src="data:image/png;base64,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"><span>continue</span></button>
-  <label class="bbtn pill dash" id="bSwitch" hidden style="left:910.90px;top:504.95px;width:172.7px;height:46.9px" aria-label="switch books"><span>switch books</span><input type="file" class="bfile" accept=".epub,application/epub+zip"></label>
-  <label class="bbtn pill" id="bOpen" style="left:804.90px;top:490.00px;width:172.7px;height:46.9px" aria-label="open book"><span>→ open book</span><input type="file" class="bfile" accept=".epub,application/epub+zip"></label>
+  <label class="bbtn pill dash" id="bSwitch" hidden style="left:910.90px;top:504.95px;width:172.7px;height:46.9px" aria-label="switch books"><span>switch books</span><input type="file" class="bfile" accept=".epub,application/epub+zip,.pdf,application/pdf"></label>
+  <label class="bbtn pill" id="bOpen" style="left:804.90px;top:490.00px;width:172.7px;height:46.9px" aria-label="open book"><span>→ open book</span><input type="file" class="bfile" accept=".epub,application/epub+zip,.pdf,application/pdf"></label>
   <div class="bnote" id="bNote"><b>HOW TO</b><div class="hw"><span>點一下單字</span><i>→</i><span>看意思和整句翻譯</span><span>圈選句子</span><i>→</i><span>翻譯整段</span><span>下次打開</span><i>→</i><span>從上次的地方接著讀</span></div></div>
 </div>
   <nav><span>HOME · BOOKS · WORDS</span><span class="logo">my reading room</span><span class="r">EST. 2026</span></nav>
@@ -277,7 +283,7 @@ html:has(#app:not([hidden])),body:has(#app:not([hidden])){overflow:hidden;oversc
         </div>
         <div id="drop">
           <button id="go" hidden>continue</button>
-          <label id="pick">→ open book<input type="file" id="file" accept=".epub,application/epub+zip"></label>
+          <label id="pick">→ open book<input type="file" id="file" accept=".epub,application/epub+zip,.pdf,application/pdf"></label>
         </div>
         <div id="err" hidden></div>
       </div>
@@ -334,7 +340,53 @@ const resolve=(base,rel)=>{const parts=(base.split('/').slice(0,-1).concat(decod
 function parseXml(s,type){let d=new DOMParser().parseFromString(s,type||'application/xhtml+xml');if(d.getElementsByTagName('parsererror').length)d=new DOMParser().parseFromString(s,'text/html');return d}
 const byTag=(d,t)=>Array.from(d.getElementsByTagName('*')).filter(e=>e.localName===t);
 
+/* ---------- PDF: pull the text out with pdf.js and turn it into chapters, so it reads like an EPUB ---------- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const escX=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+async function pageParas(pg){
+  const tc=await pg.getTextContent();const lines=[];let cur=null;
+  for(const it of tc.items){if(!('str' in it))continue;const y=Math.round(it.transform[5]),x=it.transform[4],hgt=Math.abs(it.transform[3])||it.height||10;
+    if(!cur||Math.abs(cur.y-y)>hgt*.5){cur={y,x0:x,x1:x+it.width,t:'',h:hgt};lines.push(cur)}
+    if(cur.t&&!/\s$/.test(cur.t)&&!/^\s/.test(it.str)&&x-cur.x1>hgt*.15)cur.t+=' ';
+    cur.t+=it.str;cur.x1=Math.max(cur.x1,x+it.width);cur.x0=Math.min(cur.x0,x)}
+  const L=lines.map(l=>({...l,t:l.t.replace(/\s+/g,' ').trim()})).filter(l=>l.t&&!/^(\d{1,4}|page \d+)$/i.test(l.t));
+  if(!L.length)return [];
+  const gaps=[];for(let i=1;i<L.length;i++){const g=L[i-1].y-L[i].y;if(g>0)gaps.push(g)}gaps.sort((a,b)=>a-b);const med=gaps[gaps.length>>1]||14;
+  const right=Math.max(...L.map(l=>l.x1)),left=Math.min(...L.map(l=>l.x0));
+  const paras=[];let p='';
+  for(let i=0;i<L.length;i++){const l=L[i],prev=L[i-1];
+    const brk=prev&&((prev.y-l.y)>med*1.45||(prev.x1<right-(right-left)*.15&&/[.?!"”’:]$/.test(prev.t))||l.x0>left+l.h*1.2);
+    if(brk&&p){paras.push(p);p=''}
+    if(p&&/[A-Za-z]-$/.test(p))p=p.slice(0,-1)+l.t;else p+=(p?' ':'')+l.t}
+  if(p)paras.push(p);return paras}
+async function openPdf(buf){
+  if(!window.pdfjsLib){await loadScript(PDFJS+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'}
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;
+  const meta=await pdf.getMetadata().catch(()=>({}));const info=meta.info||{};
+  const n=pdf.numPages;
+  /* chapter starts: from the PDF's bookmarks, else every 10 pages */
+  let starts=[];
+  try{const ol=await pdf.getOutline();for(const o of ol||[]){let d=o.dest;if(typeof d==='string')d=await pdf.getDestination(d);if(d&&d[0]){const i=await pdf.getPageIndex(d[0]);starts.push({i,name:(o.title||'').trim()})}}}catch(e){}
+  starts=starts.filter((s,k,a)=>k===0||s.i>a[k-1].i);
+  /* read every page once */
+  const pp=[];let chars=0;for(let i=0;i<n;i++){const ps=await pageParas(await pdf.getPage(i+1));ps.forEach(t=>chars+=t.length);pp.push(ps)}
+  if(chars<50)throw new Error('scanned');
+  const HEAD=/^(chapter|prologue|epilogue|part|book)\b[\w\s.:'’-]{0,40}$/i;
+  const zip=new JSZip();const chapters=[];
+  const addCh=(name,paras)=>{const hName='c'+chapters.length+'.xhtml';zip.file(hName,'<html xmlns="http://www.w3.org/1999/xhtml"><body>'+paras.map(t=>HEAD.test(t)?'<h2>'+escX(t)+'</h2>':'<p>'+escX(t)+'</p>').join('')+'</body></html>');chapters.push({h:hName,name})};
+  if(starts.length>=2){if(starts[0].i>0)starts.unshift({i:0,name:'開頭'});for(let k=0;k<starts.length;k++){const a=starts[k].i,b=k+1<starts.length?starts[k+1].i:n;addCh(starts[k].name||('第 '+(a+1)+' 頁'),pp.slice(a,b).flat())}}
+  else{const all=pp.flat();const idx=[];all.forEach((t,i)=>{if(HEAD.test(t))idx.push(i)});
+    if(idx.length>=2){if(idx[0]>0)addCh('開頭',all.slice(0,idx[0]));idx.forEach((s,k)=>addCh(all[s],all.slice(s,idx[k+1]??all.length)))}
+    else for(let i=0;i<n;i+=10)addCh('第 '+(i+1)+'–'+Math.min(n,i+10)+' 頁',pp.slice(i,i+10).flat())}
+  let cover=null;
+  try{const pg=await pdf.getPage(1);const vp=pg.getViewport({scale:1});const sc=600/vp.width;const v=pg.getViewport({scale:sc});const cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));zip.file('cover.jpg',await bl.arrayBuffer());cover='cover.jpg'}catch(e){}
+  const title=(info.Title||'').trim()||(window.lastName||localStorage.getItem('lastName')||'PDF').replace(/\.pdf$/i,'');
+  return {zip,title,author:(info.Author||'').trim(),cover,chapters,key:'book:'+title+':'+n,pdf:true};
+}
+const isPdf=b=>{const u=new Uint8Array(b.slice(0,1024));for(let i=0;i<u.length-4;i++)if(u[i]===37&&u[i+1]===80&&u[i+2]===68&&u[i+3]===70)return true;return false};
 async function openBook(buf){
+  if(isPdf(buf))return openPdf(buf);
   const zip=await JSZip.loadAsync(buf);
   const cont=parseXml(await zip.file('META-INF/container.xml').async('string'),'application/xml');
   const opfPath=byTag(cont,'rootfile')[0].getAttribute('full-path');
@@ -401,7 +453,7 @@ function save(){if(!book)return;const r=pages>1?page/(pages-1):0;LS.set('pos:'+b
 
 async function load(buf,store,open=true){
   $('err').hidden=true;
-  try{book=await openBook(buf)}catch(e){$('err').textContent='這個檔案打不開，請確認它是 EPUB 格式（不是 PDF 或 MOBI），並且沒有 DRM 加密。';$('err').hidden=false;return}
+  try{book=await openBook(buf)}catch(e){$('err').textContent=e&&e.message==='scanned'?'這個 PDF 是掃描的圖片，裡面沒有文字，沒辦法點字翻譯。':'這個檔案打不開，請確認它是 EPUB 或 PDF，並且沒有 DRM 加密或密碼。';$('err').hidden=false;$('err').scrollIntoView?.({block:'center'});return}
   if(store)dbPut('last',buf).catch(()=>{});
   fillCover();
   if(open)enter();
@@ -424,12 +476,12 @@ async function fillCover(){
 }
 function firstText(){const i=book.chapters.findIndex(c=>/^chapter|^ch\d|^\d|^one$/i.test(c.name)||/chapter0*1\b/i.test(c.h));return i>0?i:0}
 
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(f)load(await f.arrayBuffer(),true);e.target.value=''});
-document.querySelectorAll('.bfile').forEach(inp=>inp.addEventListener('change',async e=>{const f=e.target.files[0];if(f)load(await f.arrayBuffer(),true);e.target.value=''}));
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(f){window.lastName=f.name;try{localStorage.setItem('lastName',f.name)}catch{}}if(f)load(await f.arrayBuffer(),true);e.target.value=''});
+document.querySelectorAll('.bfile').forEach(inp=>inp.addEventListener('change',async e=>{const f=e.target.files[0];if(f){window.lastName=f.name;try{localStorage.setItem('lastName',f.name)}catch{}}if(f)load(await f.arrayBuffer(),true);e.target.value=''}));
 $('bGo').onclick=()=>{if(book)enter()};
 {const fitB=()=>{const W=innerWidth,H=innerHeight,nk=Math.min(W/1440,H/900,1.4)*.8,nh=56*nk,bk=Math.min(W/1440,(H-nh-40)/746,1.4),s=document.getElementById('land').style;s.setProperty('--nk',nk.toFixed(4));s.setProperty('--bk',bk.toFixed(4));s.setProperty('--cy',(nh+(H-nh)/2+(463-463)).toFixed(1)+'px')};addEventListener('resize',fitB);fitB()}
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)load(await f.arrayBuffer(),true)});
+addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){window.lastName=f.name;try{localStorage.setItem('lastName',f.name)}catch{}}if(f)load(await f.arrayBuffer(),true)});
 dbGet('last').then(b=>{if(b)load(b,false,false)}).catch(()=>{});
 $('go').onclick=()=>{if(book)enter()};
 /* scale the measured desktop layout to fit narrower windows */
@@ -473,8 +525,14 @@ $('tocl').addEventListener('click',e=>{const b=e.target.closest('button');if(b){
 
 /* ---------- vocabulary ---------- */
 const vocab=()=>LS.get('vocab',[]);
-function renderVoc(){const v=vocab();$('vocl').innerHTML=v.length?v.map((x,i)=>'<div class="vi"><div><b>'+esc(x.w)+'</b> '+esc(x.m)+'</div><button data-d="'+i+'">刪除</button><div class="s">'+esc(x.s)+'</div></div>').join(''):'<p class="tip">還沒有生詞。點單詞後，在卡片上按「收藏」就會加到這裡。</p>'}
-$('vocl').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const v=vocab();v.splice(+b.dataset.d,1);LS.set('vocab',v);renderVoc()});
+function renderVoc(){const v=vocab();$('vocl').innerHTML=v.length?v.map((x,i)=>'<div class="vi" data-i="'+i+'"><div><b>'+esc(x.w)+'</b> '+esc(x.m)+'</div><button data-d="'+i+'">刪除</button><div class="s">'+esc(x.s)+'</div></div>').join(''):'<p class="tip">還沒有生詞。點單詞後，在卡片上按「收藏」就會加到這裡。</p>'}
+let jumpTo=null;
+async function gotoWord(x){await show(x.i,x.r||0);
+  /* find the saved word inside its sentence and turn to that page */
+  const key=x.s.slice(0,40);for(const sp of document.querySelectorAll('#text .w')){if(sp.textContent.replace(/’/g,"'").toLowerCase()!==x.w.toLowerCase())continue;const blk=sp.closest('p,li,blockquote,h2,h3,h4,td,figcaption');if(blk&&!blk.textContent.includes(key))continue;
+    const t=$('text'),tr=t.style.transform;t.style.transform='none';const off=sp.getBoundingClientRect().left-t.getBoundingClientRect().left;t.style.transform=tr;go(Math.floor(off/(pw()+GAP)));unpick();picked=sp;sp.classList.add('pick');break}}
+$('vocl').addEventListener('click',e=>{const it=e.target.closest('.vi');if(it&&!e.target.closest('[data-d]')){const x=vocab()[+it.dataset.i];if(!x)return;$('dVoc').hidden=true;lookupWord(x.w,x.s);const ok=x.k===book.key&&x.i!=null;jumpTo=ok?x:null;const jb=$('jump');if(jb)jb.hidden=!ok;return}
+  const b=e.target.closest('[data-d]');if(!b)return;const v=vocab();v.splice(+b.dataset.d,1);LS.set('vocab',v);renderVoc()});
 $('bCopy').onclick=async()=>{const t=vocab().map(x=>x.w+'\t'+x.m+'\t'+x.s).join('\n');try{await navigator.clipboard.writeText(t);note('已複製')}catch{note('複製失敗')}};
 
 /* ---------- translation ---------- */
@@ -490,13 +548,18 @@ let voice=null;
 function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang));const score=v=>(/premium/i.test(v.name)?60:0)+(/enhanced|neural|natural|online/i.test(v.name)?50:0)+(/Google US English/i.test(v.name)?45:0)+(/Samantha|Ava|Allison|Susan|Zoe|Evan|Nathan|Aria|Jenny|Guy/i.test(v.name)?30:0)+(/en[-_]US/i.test(v.lang)?10:0)-(/compact|Fred|Albert|Zarvox|Trinoids|Whisper|Bad News|Bells|Boing|Bubbles|Cellos|Jester|Organ|Superstar|Wobble|Junior|Ralph|Kathy|eSpeak/i.test(v.name)?100:0);vs.sort((a,b)=>score(b)-score(a));voice=vs[0]||null}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch{}
 const player=new Audio();player.preload='auto';
-function sysSay(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';u.rate=.95;speechSynthesis.speak(u)}
-function speak(t,isWord){try{speechSynthesis.cancel()}catch{}player.pause();
+function sysSay(t){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';u.rate=.95;speechSynthesis.speak(u)}catch{note('這個瀏覽器不能發音')}}
+/* once the online voice fails (e.g. blocked by iCloud Private Relay) use the built-in voice straight away, inside the tap, so iPhone lets it play */
+let ttsBad=false;try{ttsBad=sessionStorage.getItem('ttsBad')==='1'}catch{}
+function markBad(){ttsBad=true;try{sessionStorage.setItem('ttsBad','1')}catch{}}
+function speak(t,isWord){player.pause();
   const rec=isWord&&wa.get(t.toLowerCase());
-  const src=rec||(t.length<=200?'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=en-US&ttsspeed='+(isWord?'0.8':'1')+'&q='+encodeURIComponent(t):null);
+  const src=rec||(!ttsBad&&t.length<=200?'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=en-US&ttsspeed='+(isWord?'0.8':'1')+'&q='+encodeURIComponent(t):null);
   if(!src){sysSay(t);return}
-  let done=false;const fb=()=>{if(done)return;done=true;sysSay(t)};
-  player.onerror=fb;player.src=src;const pr=player.play();if(pr&&pr.catch)pr.catch(fb)}
+  try{if(speechSynthesis.speaking)speechSynthesis.cancel()}catch{}
+  let started=false,done=false;const fail=()=>{if(started||done)return;done=true;if(!rec)markBad();sysSay(t)};
+  player.onplaying=()=>{started=true};player.onerror=fail;player.src=src;
+  const pr=player.play();if(pr&&pr.catch)pr.catch(fail);setTimeout(()=>{if(!started){player.pause();fail()}},3000)}
 const gmemo=new Map();const gtx=(q,bd)=>{const k=prefs.v+(bd?1:0)+q;if(!gmemo.has(k))gmemo.set(k,gtx0(q,bd).catch(e=>{gmemo.delete(k);throw e}));return gmemo.get(k)};/* Google first; if it is blocked (e.g. Safari with iCloud Private Relay gets rate-limited), try two other free services */
 const tmo=(ms)=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 const gtx0=async(q,bd)=>{const tl=prefs.v==='s'?'zh-CN':'zh-TW',e=encodeURIComponent(q);
@@ -513,14 +576,15 @@ const noSample='翻譯功能需要在 claude.ai 裡開啟這個頁面才能使�
 
 let picked=null;
 function unpick(){if(picked)picked.classList.remove('pick');picked=null;try{CSS.highlights?.delete('pick')}catch{}}
-function closeSheet(){unpick();$('sheet').hidden=true;ctrl?.abort();try{CSS.highlights?.delete('pick')}catch{}}
+function closeSheet(){unpick();jumpTo=null;$('sheet').hidden=true;ctrl?.abort();try{CSS.highlights?.delete('pick')}catch{}}
 function openSheet(html){$('sbox').innerHTML=html;$('sheet').hidden=false;$('sbox').scrollTop=0}
 $('sbox').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a==='x')closeSheet();
+  if(b.dataset.a==='jump'&&jumpTo){const j=jumpTo;closeSheet();gotoWord(j)}
   if(b.dataset.a==='say'&&last){try{speak(last.w,1)}catch{note('這個瀏覽器不能發音')}}
   if(b.dataset.a==='saySent'&&last){try{speak(last.s,0)}catch{}}
-  if(b.dataset.a==='fav'&&last?.m){const v=vocab();if(!v.some(x=>x.w.toLowerCase()===last.w.toLowerCase())){v.unshift({w:last.w,m:last.m,s:last.s});LS.set('vocab',v)}b.textContent='已收藏';b.disabled=true}
+  if(b.dataset.a==='fav'&&last?.m){const v=vocab();if(!v.some(x=>x.w.toLowerCase()===last.w.toLowerCase())){v.unshift({w:last.w,m:last.m,s:last.s,k:book.key,i:cur,r:pages>1?page/(pages-1):0});LS.set('vocab',v)}b.textContent='已收藏';b.disabled=true}
 });
 
 function sentenceOf(text,off){
@@ -533,7 +597,7 @@ function sentenceOf(text,off){
 
 async function lookupWord(w,s){
   last={w,s,m:''};wordAudio(w);
-  const head='<div class="hd"><div class="w"><b>'+esc(w)+'</b><i id="ph"></i></div><button data-a="say">發音</button><button data-a="fav" id="fav" disabled>收藏</button><button data-a="x" aria-label="關閉">✕</button></div>';
+  const head='<div class="hd"><div class="w"><b>'+esc(w)+'</b><i id="ph"></i></div><button data-a="say">發音</button><button data-a="fav" id="fav" disabled>收藏</button><button data-a="x" aria-label="關閉">✕</button></div><button data-a="jump" id="jump" class="jumpb" hidden>→ 回到這個字的那一頁</button>';
   const sent='<div class="sec"><div class="lab">整句 <button data-a="saySent" style="min-height:30px;padding:0 8px;font-size:12px;margin-left:6px">朗讀</button></div><div class="en">'+esc(s)+'</div><div class="zh" id="sz"><span class="load">翻譯中</span></div></div>';
   openSheet(head+'<div id="wm" class="sec"><div class="load">查詢中</div></div>'+sent);
   if(!sample){await gWord(w,s);return}
